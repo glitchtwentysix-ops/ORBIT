@@ -679,8 +679,55 @@ async function loadHomePosts() {
   });
 }
 
-function editPost(id) {
-  openEditModal(id);
+let editingPostId = null;
+
+async function openEditModal(id) {
+  const { data: post, error } = await supabaseClient
+    .from("posts")
+    .select("*")
+    .eq("id", id)
+    .single();
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  editingPostId = id;
+
+  document.getElementById("edit-title").value = post.title || "";
+  document.getElementById("edit-caption").value = post.caption || "";
+  document.getElementById("edit-visibility").value = post.visibility || "public";
+
+  document.getElementById("edit-modal").style.display = "flex";
+}
+
+function closeEditModal() {
+  document.getElementById("edit-modal").style.display = "none";
+  editingPostId = null;
+}
+
+async function saveEdit() {
+  if (!editingPostId) return;
+
+  const updates = {
+    title: document.getElementById("edit-title").value.trim(),
+    caption: document.getElementById("edit-caption").value.trim(),
+    visibility: document.getElementById("edit-visibility").value
+  };
+
+  const { error } = await supabaseClient
+    .from("posts")
+    .update(updates)
+    .eq("id", editingPostId);
+
+  if (error) {
+    alert("Couldn't save changes: " + error.message);
+    return;
+  }
+
+  closeEditModal();
+  await loadHomePosts();
 }
 
 async function deletePost(id) {
